@@ -317,13 +317,6 @@ struct SplitBoundsRecorder {
     child: AnyElement,
 }
 
-impl IntoElement for SplitBoundsRecorder {
-    type Element = Self;
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for SplitBoundsRecorder {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -4889,7 +4882,7 @@ pub fn try_register_key_bindings(
     cx: &mut App,
     keymap: &crate::MullionKeymap,
 ) -> Result<(), crate::KeymapCompileError> {
-    let bindings = crate::compile_keymap(keymap, crate::MULLION_KEY_CONTEXT)?;
+    let bindings = crate::compile_keymap(keymap, crate::MULLION_KEY_CONTEXT, cx)?;
     cx.bind_keys(bindings);
     Ok(())
 }
@@ -7306,7 +7299,7 @@ mod tests {
         let last_before = cx.debug_bounds("activity:pane:long-activity-11").unwrap();
         assert!(last_before.bottom() > panel.bottom());
 
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
             position: panel.center(),
             delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.), px(-112.))),
             ..Default::default()

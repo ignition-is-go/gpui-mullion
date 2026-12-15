@@ -1033,7 +1033,24 @@ impl gpui::Render for DemoRoot {
     }
 }
 
+/// The web backend cannot read system fonts, and text layout panics without any.
+#[cfg(target_family = "wasm")]
+fn load_fonts(cx: &App) {
+    cx.text_system()
+        .add_fonts(vec![
+            include_bytes!("fonts/IBMPlexSans-Regular.ttf")
+                .as_slice()
+                .into(),
+            include_bytes!("fonts/IBMPlexSans-SemiBold.ttf")
+                .as_slice()
+                .into(),
+        ])
+        .expect("the bundled fonts load");
+}
+
 fn launch(cx: &mut App) {
+    #[cfg(target_family = "wasm")]
+    load_fonts(cx);
     mullion_icons::install(cx).expect("bundled Lucide font is valid");
     register_key_bindings(cx);
     set_mullion_theme(cx, demo_theme());
@@ -1046,7 +1063,7 @@ fn launch(cx: &mut App) {
     control.reset();
     let overlays = Rc::new(RefCell::new(OverlayStack::new()));
     let bounds = Bounds::centered(None, size(px(1100.), px(720.)), cx);
-    cx.open_window(
+    let window = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(gpui::TitlebarOptions {
@@ -1136,11 +1153,16 @@ fn launch(cx: &mut App) {
                 overlays,
             })
         },
-    )
-    .unwrap();
-    cx.activate(true);
-    #[cfg(target_family = "wasm")]
-    cx.refresh_windows();
+    );
+    cx.spawn(async move |cx| {
+        window.await.expect("the demo window opens");
+        cx.update(|cx| {
+            cx.activate(true);
+            #[cfg(target_family = "wasm")]
+            cx.refresh_windows();
+        });
+    })
+    .detach();
 }
 
 #[cfg(not(target_family = "wasm"))]

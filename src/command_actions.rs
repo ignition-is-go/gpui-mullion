@@ -5,7 +5,7 @@
 
 use std::{error::Error, fmt, rc::Rc};
 
-use gpui::{Action, DummyKeyboardMapper, KeyBinding, KeyBindingContextPredicate};
+use gpui::{Action, App, KeyBinding, KeyBindingContextPredicate};
 
 use crate::{
     BalancePanes, ClosePane, FocusDown, FocusLeft, FocusRight, FocusUp, MullionKeymap, PaneCommand,
@@ -257,6 +257,8 @@ impl Error for KeymapCompileError {}
 
 /// Compiles a portable keymap into GPUI bindings under an explicit context.
 ///
+/// GPUI resolves each binding through the platform keyboard mapper held by `cx`.
+///
 /// Each normalized sequence is paired with [`action_for_command`]. Unless the
 /// keymap explicitly captures editable targets, the compiled predicate also
 /// excludes `MullionEditable` so pane shortcuts do not consume text input.
@@ -269,6 +271,7 @@ impl Error for KeymapCompileError {}
 pub fn compile_keymap(
     keymap: &MullionKeymap,
     context: &str,
+    cx: &App,
 ) -> Result<Vec<KeyBinding>, KeymapCompileError> {
     let context = if keymap.captures_editable_targets() {
         context.to_owned()
@@ -289,7 +292,7 @@ pub fn compile_keymap(
                 Some(context.clone()),
                 false,
                 None,
-                &DummyKeyboardMapper,
+                cx,
             )
             .map_err(KeymapCompileError::InvalidKeystroke)
         })
@@ -326,46 +329,54 @@ mod tests {
         assert_eq!(command_for_action(action.as_ref()), Some(command));
     }
 
-    #[test]
-    fn direct_and_tmux_bindings_all_compile_and_round_trip() {
-        for map in [MullionKeymap::mullion(), MullionKeymap::tmux()] {
-            let expected = map.normalized_sequences();
-            let compiled = compile_keymap(&map, MULLION_KEY_CONTEXT).unwrap();
-            assert_eq!(compiled.len(), expected.len());
-            for (binding, (_, command)) in compiled.iter().zip(expected) {
-                assert_eq!(command_for_action(binding.action()), Some(command));
-                assert!(binding.predicate().is_some());
+    #[gpui::test]
+    fn direct_and_tmux_bindings_all_compile_and_round_trip(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            for map in [MullionKeymap::mullion(), MullionKeymap::tmux()] {
+                let expected = map.normalized_sequences();
+                let compiled = compile_keymap(&map, MULLION_KEY_CONTEXT, cx).unwrap();
+                assert_eq!(compiled.len(), expected.len());
+                for (binding, (_, command)) in compiled.iter().zip(expected) {
+                    assert_eq!(command_for_action(binding.action()), Some(command));
+                    assert!(binding.predicate().is_some());
+                }
             }
-        }
+        });
     }
 
-    #[test]
-    fn editable_context_is_suppressed_unless_capture_is_explicit() {
-        let suppressed = compile_keymap(&MullionKeymap::mullion(), MULLION_KEY_CONTEXT).unwrap();
-        let captured = compile_keymap(
-            &MullionKeymap::mullion().capture_editable_targets(true),
-            MULLION_KEY_CONTEXT,
-        )
-        .unwrap();
-        let suppressed = suppressed[0].predicate().unwrap().to_string();
-        let captured = captured[0].predicate().unwrap().to_string();
-        assert!(suppressed.contains("Mullion"));
-        assert!(suppressed.contains("MullionEditable"));
-        assert!(suppressed.contains('!'));
-        assert_eq!(captured, MULLION_KEY_CONTEXT);
+    #[gpui::test]
+    fn editable_context_is_suppressed_unless_capture_is_explicit(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            let suppressed =
+                compile_keymap(&MullionKeymap::mullion(), MULLION_KEY_CONTEXT, cx).unwrap();
+            let captured = compile_keymap(
+                &MullionKeymap::mullion().capture_editable_targets(true),
+                MULLION_KEY_CONTEXT,
+                cx,
+            )
+            .unwrap();
+            let suppressed = suppressed[0].predicate().unwrap().to_string();
+            let captured = captured[0].predicate().unwrap().to_string();
+            assert!(suppressed.contains("Mullion"));
+            assert!(suppressed.contains("MullionEditable"));
+            assert!(suppressed.contains('!'));
+            assert_eq!(captured, MULLION_KEY_CONTEXT);
+        });
     }
 
-    #[test]
-    fn invalid_sequence_and_context_are_reported() {
-        let map = MullionKeymap::unprefixed()
-            .with_binding(crate::KeyChord::new("bad-key"), PaneCommand::FocusFirst);
-        assert!(matches!(
-            compile_keymap(&map, MULLION_KEY_CONTEXT),
-            Err(KeymapCompileError::InvalidKeystroke(_))
-        ));
-        assert!(matches!(
-            compile_keymap(&MullionKeymap::mullion(), "Mullion &&"),
-            Err(KeymapCompileError::InvalidContext(_))
-        ));
+    #[gpui::test]
+    fn invalid_sequence_and_context_are_reported(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            let map = MullionKeymap::unprefixed()
+                .with_binding(crate::KeyChord::new("bad-key"), PaneCommand::FocusFirst);
+            assert!(matches!(
+                compile_keymap(&map, MULLION_KEY_CONTEXT, cx),
+                Err(KeymapCompileError::InvalidKeystroke(_))
+            ));
+            assert!(matches!(
+                compile_keymap(&MullionKeymap::mullion(), "Mullion &&", cx),
+                Err(KeymapCompileError::InvalidContext(_))
+            ));
+        });
     }
 }
