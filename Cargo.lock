@@ -1967,9 +1967,9 @@ dependencies = [
 
 [[package]]
 name = "gpui-command-palette"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fb6183679b2818a7022f7aad31c1f9dd68e0cc116ce4cf371d4b012db0f9625"
+checksum = "9e5630c385a58f2ca59f36f07584bc68ed6f7c146ec3f461fb64f8108b66942e"
 dependencies = [
  "gpui",
  "gpui_platform",
