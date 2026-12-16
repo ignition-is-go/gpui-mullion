@@ -1,6 +1,6 @@
 [package]
 name = "gpui-mullion"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 autoexamples = false
 rust-version = "1.95"
@@ -19,15 +19,15 @@ default = []
 test-support = []
 
 [dependencies]
-gpui = { package = "gpui-unofficial", version = "=1.16.1" }
-gpui-command-palette = "0.1.0"
+gpui = "=0.3.0"
+gpui-command-palette = "0.2.0"
 lucide-icons = "1.31"
-gpui_platform = { package = "gpui-platform-gpui-unofficial", version = "=1.16.1", features = ["wayland", "x11"] }
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
 serde = { version = "1", features = ["derive"] }
-scheduler = { package = "scheduler-gpui-unofficial", version = "=1.16.1" }
+scheduler = { package = "gpui_scheduler", version = "=0.3.0" }
 
 [dev-dependencies]
-gpui = { package = "gpui-unofficial", version = "=1.16.1", features = ["test-support"] }
+gpui = { version = "=0.3.0", features = ["test-support"] }
 serde_json = "1"
 
 [[example]]

@@ -5,7 +5,7 @@
 use gpui::{div, prelude::*, px, size, App, Bounds, Render, Window, WindowBounds, WindowOptions};
 #[cfg(not(target_family = "wasm"))]
 use gpui_mullion::{
-    DetachError, DetachedWindowService, NativeDetachedWindowService, PaneId, WindowCapabilities,
+    DetachedWindowService, NativeDetachedWindowService, PaneId, WindowCapabilities,
 };
 
 #[cfg(not(target_family = "wasm"))]
@@ -29,7 +29,7 @@ fn main() {
         let service = NativeDetachedWindowService::new(|pane, cx| {
             let bounds = Bounds::centered(None, size(px(640.), px(420.)), cx);
             let pane = pane.clone();
-            cx.open_window(
+            let window = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(gpui::TitlebarOptions {
@@ -39,9 +39,16 @@ fn main() {
                     ..Default::default()
                 },
                 move |_, cx| cx.new(|_| DetachedPane(pane)),
-            )
-            .map(|_| ())
-            .map_err(|error| DetachError::Refused(error.to_string()))
+            );
+            // GPUI opens windows asynchronously, so a platform refusal arrives
+            // after this callback has returned.
+            cx.spawn(async move |_| {
+                if let Err(error) = window.await {
+                    eprintln!("detached window refused: {error}");
+                }
+            })
+            .detach();
+            Ok(())
         });
         assert!(WindowCapabilities::for_service(&service).detached_windows);
         service.detach(&PaneId::new("editor"), cx).unwrap();
