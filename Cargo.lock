@@ -1967,8 +1967,9 @@ dependencies = [
 
 [[package]]
 name = "gpui-command-palette"
-version = "0.2.0"
-source = "git+https://github.com/ignition-is-go/gpui-command-palette.git?branch=gpui-parity#ad29b66ebf1992154b4501d9c973d47984b1f8a9"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9e5630c385a58f2ca59f36f07584bc68ed6f7c146ec3f461fb64f8108b66942e"
 dependencies = [
  "gpui",
  "gpui_platform",
