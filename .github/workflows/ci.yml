@@ -18,7 +18,7 @@ jobs:
       - uses: ignition-is-go/pulse-actions/actions/report-resources@2c94ebf4fedd47f0c36d491e0dee5ad446a071b5 # v1.0.0
       - uses: ignition-is-go/pulse-actions/actions/setup-rust@2c94ebf4fedd47f0c36d491e0dee5ad446a071b5 # v1.0.0
         with:
-          toolchain: 1.95.0
+          toolchain: 1.100.0
           compiler-cache-endpoint: ${{ secrets.CI_CACHE_ENDPOINT }}
           compiler-cache-bucket: ${{ secrets.CI_CACHE_BUCKET }}
           compiler-cache-access-key: ${{ secrets.CI_CACHE_ACCESS_KEY }}
@@ -37,7 +37,7 @@ jobs:
       matrix:
         runner:
           - {name: Linux, labels: '["self-hosted","Linux","X64","ram-ge-16g","disk-ge-100g"]'}
-          - {name: macOS, labels: '["self-hosted","macOS","ARM64","site-lucid-lab","ram-ge-24g","disk-ge-100g"]'}
+          - {name: macOS, labels: '["self-hosted","macOS","ARM64","site-lucid-lab","ram-ge-24g"]'}
           - {name: Windows, labels: '["self-hosted","Windows","X64","ram-ge-8g","disk-ge-100g"]'}
     runs-on: ${{ fromJSON(matrix.runner.labels) }}
     timeout-minutes: 45
@@ -46,12 +46,18 @@ jobs:
       - uses: ignition-is-go/pulse-actions/actions/report-resources@2c94ebf4fedd47f0c36d491e0dee5ad446a071b5 # v1.0.0
       - uses: ignition-is-go/pulse-actions/actions/setup-rust@2c94ebf4fedd47f0c36d491e0dee5ad446a071b5 # v1.0.0
         with:
-          toolchain: 1.95.0
+          toolchain: 1.100.0
           components: rustfmt, clippy
           compiler-cache-endpoint: ${{ secrets.CI_CACHE_ENDPOINT }}
           compiler-cache-bucket: ${{ secrets.CI_CACHE_BUCKET }}
           compiler-cache-access-key: ${{ secrets.CI_CACHE_ACCESS_KEY }}
           compiler-cache-secret-key: ${{ secrets.CI_CACHE_SECRET_KEY }}
+      # GPUI's rustc command exceeds the Windows length limit. Cargo retries with
+      # an argument file, but sccache fails to spawn rustc with the full command.
+      - name: Disable sccache on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: Add-Content -Path $env:GITHUB_ENV -Value "RUSTC_WRAPPER="
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: sudo sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources && sudo apt-get update && sudo apt-get install -y build-essential pkg-config fonts-dejavu-core libxkbcommon-x11-dev libfontconfig1-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev weston xvfb mesa-vulkan-drivers
@@ -62,8 +68,8 @@ jobs:
       - name: Verify Linux window backends
         if: runner.os == 'Linux'
         run: |
-          cargo tree -e features -i gpui-linux-gpui-unofficial | grep -F 'gpui-linux-gpui-unofficial feature "wayland"'
-          cargo tree -e features -i gpui-linux-gpui-unofficial | grep -F 'gpui-linux-gpui-unofficial feature "x11"'
+          cargo tree -e features -i gpui_platform_linux | grep -F 'gpui_platform_linux feature "wayland"'
+          cargo tree -e features -i gpui_platform_linux | grep -F 'gpui_platform_linux feature "x11"'
       - name: Test
         run: cargo test --all-targets
       - name: Build

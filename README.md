@@ -191,7 +191,7 @@ cargo +nightly clippy --manifest-path examples/web/Cargo.toml --target wasm32-un
 (cd examples/web && trunk build --release)
 ```
 
-CI runs native gates on Ubuntu, macOS, and Windows, checks the shared view for `wasm32-unknown-unknown`, and performs a Trunk browser-demo build on Ubuntu. Native MSRV is Rust 1.95; the current GPUI web stack requires nightly for `wasm32-unknown-unknown`.
+CI runs native gates on Ubuntu, macOS, and Windows, checks the shared view for `wasm32-unknown-unknown`, and performs a Trunk browser-demo build on Ubuntu. Native MSRV is Rust 1.100; the current GPUI web stack requires nightly for `wasm32-unknown-unknown`.
 
 ## License
 
