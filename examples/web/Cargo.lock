@@ -1754,7 +1754,7 @@ dependencies = [
 [[package]]
 name = "gpui-command-palette"
 version = "0.2.0"
-source = "git+https://github.com/ignition-is-go/gpui-command-palette.git?branch=gpui-parity#5ff75aad35d0db6f0a4bd5d1a3e931daac70c9b2"
+source = "git+https://github.com/ignition-is-go/gpui-command-palette.git?branch=gpui-parity#ad29b66ebf1992154b4501d9c973d47984b1f8a9"
 dependencies = [
  "gpui",
  "gpui_platform",
